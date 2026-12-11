@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California House Price Predictor</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5f9;
+            margin: 0;
+            padding: 30px 15px;
+            color: #263445;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2457a6;
+        }
+
+        p {
+            text-align: center;
+            color: #64748b;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid #ccd4df;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 22px;
+            border: none;
+            border-radius: 6px;
+            background: #2457a6;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #183f7b;
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        @media (max-width: 500px) {
+            .fields {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>House Price Predictor</h1>
+        <p>Enter property and location details to estimate its price.</p>
+
+        <form id="predictionForm">
+            <div class="fields">
+                <div>
+                    <label>Median Income</label>
+                    <input type="number" name="MedInc" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>House Age</label>
+                    <input type="number" name="HouseAge" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>Average Rooms</label>
+                    <input type="number" name="AveRooms" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>Average Bedrooms</label>
+                    <input type="number" name="AveBedrms" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>Population</label>
+                    <input type="number" name="Population" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>Average Occupancy</label>
+                    <input type="number" name="AveOccup" step="any" min="0.01" required>
+                </div>
+
+                <div>
+                    <label>Latitude</label>
+                    <input type="number" name="Latitude" step="any" min="32" max="42" required>
+                </div>
+
+                <div>
+                    <label>Longitude</label>
+                    <input type="number" name="Longitude" step="any" min="-125" max="-114" required>
+                </div>
+            </div>
+
+            <button type="submit">Predict House Price</button>
+        </form>
+
+        <div id="result" aria-live="polite"></div>
+    </div>
+
+    <script>
+        document.getElementById("predictionForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData.entries());
+
+            for (const key in data) {
+                data[key] = Number(data[key]);
+            }
+
+            const result = document.getElementById("result");
+            result.textContent = "Calculating prediction...";
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const output = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(output.detail || "Prediction failed.");
+                }
+
+                result.textContent =
+                    "Estimated House Price: $" +
+                    output.predicted_price.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+
+            } catch (error) {
+                result.textContent = "Error: " + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
